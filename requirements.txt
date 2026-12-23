@@ -4,8 +4,8 @@ langchain-core>=0.2.0
 langchain-community>=0.2.0
 langchain-openai>=0.1.0
 
-# OpenAI
-openai>=1.30.0
+# gemini AI
+langchain_google_genai
 
 # Tavily Search Tool
 tavily-python>=0.3.0
