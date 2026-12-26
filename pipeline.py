@@ -1,21 +1,25 @@
 from agents import build_search_agent, build_scrape_agent, writer_chain, critic_chain
 
-def research_pipeline(topic: str)-> dict:
 
+def research_pipeline(topic: str) -> dict:
     state = {}
 
-#search agent
     search_agent = build_search_agent()
     search_result = search_agent.invoke({
-        "messages" : [("user", f"Find recent, reliable and detailed information about: {topic}")]
+        "messages": [("user", f"Find recent, reliable and detailed information about: {topic}")]
     })
 
-    state["search_results"] = search_result['messages'][-1].content
-
-    print("search result", state['search_results'])
-
-
-#reader agent
+    search_messages = search_result.get("messages", [])
+    tool_results = [
+        message.content
+        for message in search_messages
+        if getattr(message, "type", None) == "tool"
+        and isinstance(getattr(message, "content", None), str)
+    ]
+    final_search = search_messages[-1].content if search_messages else ""
+    if not isinstance(final_search, str):
+        final_search = str(final_search)
+    state["search_results"] = "\n\n".join([*tool_results, final_search]).strip()
 
     reader_agent = build_scrape_agent()
     reader_result = reader_agent.invoke({
@@ -26,15 +30,11 @@ def research_pipeline(topic: str)-> dict:
         )]
     })
 
-    state["reader_reuslts"] = reader_result['messages'][-1].content
-
-    print("reader result", state["reader_reuslts"])
-
-
-#writer chain
+    reader_messages = reader_result.get("messages", [])
+    state["scraped_content"] = reader_messages[-1].content if reader_messages else ""
     research_combined = (
-        f"SEARCH RESULTS : \n {state['search_results']} \n\n"
-        f"DETAILED SCRAPED CONTENT : \n {state['scraped_content']}"
+        f"SEARCH RESULTS:\n{state['search_results']}\n\n"
+        f"DETAILED SCRAPED CONTENT:\n{state['scraped_content']}"
     )
 
     state["report"] = writer_chain.invoke({
@@ -42,19 +42,16 @@ def research_pipeline(topic: str)-> dict:
         "research": research_combined
     })
 
-    print("\n Final Report\n",state['report'])
-
-#reader chain
     state["feedback"] = critic_chain.invoke({
         "report": state["report"]
     })
-
-    print("\n critic report \n", state['feedback'])
 
     return state
 
 
 if __name__ == "__main__":
-    topic = input("\n Enter a research topic : ")
+    topic = input("\nEnter a research topic: ").strip()
+    if not topic:
+        raise SystemExit("A research topic is required.")
     research_pipeline(topic)
 

@@ -1,4 +1,6 @@
 # Core LLM + LangChain ecosystem
+fastapi>=0.110.0
+uvicorn[standard]>=0.27.0
 langchain>=0.2.0
 langchain-core>=0.2.0
 langchain-community>=0.2.0

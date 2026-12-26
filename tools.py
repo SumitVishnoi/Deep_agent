@@ -3,17 +3,18 @@ from langchain.tools import tool
 from tavily import TavilyClient
 import requests
 import os
-from rich import print
 from bs4 import BeautifulSoup
 
 load_dotenv()
-
-tavily = TavilyClient(api_key=os.getenv("TAVILY_API_KEY"))
 
 #tavily search tool
 @tool
 def web_search(query: str)-> str:
     """Search the web for recent and reliable information on a topic. Returns Titles, URLs and snippets."""
+    api_key = os.getenv("TAVILY_API_KEY")
+    if not api_key:
+        raise RuntimeError("TAVILY_API_KEY is not configured.")
+    tavily = TavilyClient(api_key=api_key)
     results = tavily.search(
         query=query,
         max_results=5
