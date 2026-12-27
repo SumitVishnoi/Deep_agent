@@ -111,25 +111,47 @@ export const researchService = {
       window.clearTimeout(timer)
     }
   },
-  async createResearch(topic) {
+  
+async createResearch(topic) {
+  const controller = new AbortController();
+
+  // Prevent the frontend from waiting indefinitely.
+  const timeout = window.setTimeout(() => {
+    controller.abort();
+  }, 180000); // 3 minutes
+
+  try {
     const response = await fetch(`${API_BASE}/research`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify({ topic }),
-    })
-    let data
+      signal: controller.signal,
+    });
+
+    let data;
+
     try {
-      data = await response.json()
+      data = await response.json();
     } catch {
-      throw new Error('The research service returned an unreadable response.')
-    }
-    if (!response.ok) {
-      const error = new Error(data.detail || `The research service returned an error (${response.status}).`)
-      error.status = response.status
-      throw error
+      throw new Error(
+        'The research service returned an unreadable response.'
+      );
     }
 
-    const sections = reportSections(data.report)
+    if (!response.ok) {
+      const error = new Error(
+        data.detail ||
+        `Research failed (${response.status}).`
+      );
+
+      error.status = response.status;
+      throw error;
+    }
+
+    const sections = reportSections(data.report);
+
     const item = {
       id: `live-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       title: data.topic,
@@ -138,16 +160,35 @@ export const researchService = {
       saved: false,
       status: 'ready',
       mode: 'live',
-      summary: sections[0]?.body.replace(/\s+/g, ' ').slice(0, 190) || 'A source-backed research report.',
-      sections: sections.length ? sections : [{ title: 'Research report', body: data.report }],
+      summary:
+        sections[0]?.body.replace(/\s+/g, ' ').slice(0, 190) ||
+        'A source-backed research report.',
+      sections: sections.length
+        ? sections
+        : [{ title: 'Research report', body: data.report }],
       report: data.report,
       feedback: data.feedback,
       sources: data.sources || [],
+    };
+
+    const items = [item, ...readStoredReports()];
+    persistReports(items);
+
+    return item;
+
+  } catch (error) {
+    if (error.name === 'AbortError') {
+      throw new Error(
+        'Research is taking too long. Please check your backend and try again.'
+      );
     }
-    const items = [item, ...readStoredReports()]
-    persistReports(items)
-    return item
-  },
+
+    throw error;
+
+  } finally {
+    window.clearTimeout(timeout);
+  }
+},
   toggleSaved(id) {
     const items = readStoredReports().map((item) => item.id === id ? { ...item, saved: !item.saved } : item)
     persistReports(items)

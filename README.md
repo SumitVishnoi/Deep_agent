@@ -16,7 +16,6 @@ From the repository root, create and activate a virtual environment, install dep
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
-Copy-Item .env.example .env
 ```
 
 Add your own provider keys to `.env`. `GEMINI_MODEL` can be set to a model available to your Google AI project. Never commit that file. CORS is restricted to the local Vite development and preview origins by default. 

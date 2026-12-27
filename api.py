@@ -8,6 +8,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.concurrency import run_in_threadpool
 from dotenv import load_dotenv
+from langchain_google_genai.chat_models import GoogleRateLimitError
 from pydantic import BaseModel, Field, field_validator
 
 
@@ -80,18 +81,39 @@ def extract_sources(search_results: str) -> list[ResearchSource]:
     return sources
 
 
+def missing_provider_keys() -> list[str]:
+    missing = []
+    if not (
+        os.getenv("GEMINI_API_KEY", "").strip()
+        or os.getenv("GEMINI_API_KEY", "").strip()
+    ):
+        missing.append("GOOGLE_API_KEY or GEMINI_API_KEY")
+    if not os.getenv("TAVILY_API_KEY", "").strip():
+        missing.append("TAVILY_API_KEY")
+    return missing
+
+
 @app.get("/api/health")
 async def health_check() -> dict[str, str | bool]:
-    providers_configured = bool(os.getenv("GOOGLE_API_KEY")) and bool(os.getenv("TAVILY_API_KEY"))
     return {
         "status": "ok",
         "service": "scout-research-api",
-        "providers_configured": providers_configured,
+        "providers_configured": not missing_provider_keys(),
     }
 
 
 @app.post("/api/research", response_model=ResearchResponse)
 async def create_research(request: ResearchRequest) -> ResearchResponse:
+    missing_keys = missing_provider_keys()
+    if missing_keys:
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                f"Research is not configured: add {', '.join(missing_keys)} "
+                "to the root .env file and restart the API."
+            ),
+        )
+
     try:
         from pipeline import research_pipeline
 
@@ -110,6 +132,16 @@ async def create_research(request: ResearchRequest) -> ResearchResponse:
             feedback=feedback,
             sources=sources,
         )
+    except GoogleRateLimitError as error:
+        logger.warning("Gemini rate limit or quota reached for research request.")
+        raise HTTPException(
+            status_code=429,
+            detail=(
+                "Gemini's rate limit or quota has been reached for the configured model. "
+                "Check your Google AI Studio quota and billing, then retry after the quota "
+                "resets or configure a model available to your plan with GEMINI_MODEL."
+            ),
+        ) from error
     except Exception as error:
         logger.exception("Research request failed.")
         raise HTTPException(

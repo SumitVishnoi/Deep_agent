@@ -9,9 +9,12 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+model = os.getenv("GEMINI_MODEL", "").strip()
+if not model or model.lower() == "model":
+    model = "gemini-3.6-flash"
 
 llm = ChatGoogleGenerativeAI(
-    model = "gemini-3.8-flash"
+    model=model
 )
 
 #search agent
