@@ -32,6 +32,9 @@ def research_pipeline(topic: str) -> dict:
 
     reader_messages = reader_result.get("messages", [])
     state["scraped_content"] = reader_messages[-1].content if reader_messages else ""
+
+    print("\nscraped content: \n", state['scraped_content'])
+    
     research_combined = (
         f"SEARCH RESULTS:\n{state['search_results']}\n\n"
         f"DETAILED SCRAPED CONTENT:\n{state['scraped_content']}"
@@ -42,16 +45,16 @@ def research_pipeline(topic: str) -> dict:
         "research": research_combined
     })
 
+    print("\n Final Report\n",state['report'])
+
     state["feedback"] = critic_chain.invoke({
         "report": state["report"]
     })
-
+    print("\n critic report \n", state['feedback'])
     return state
 
 
 if __name__ == "__main__":
-    topic = input("\nEnter a research topic: ").strip()
-    if not topic:
-        raise SystemExit("A research topic is required.")
+    topic = input("\n Enter a research topic : ")
     research_pipeline(topic)
 

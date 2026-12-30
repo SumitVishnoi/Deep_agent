@@ -1,50 +1,82 @@
-import { useCallback, useEffect, useReducer } from 'react'
-import { researchService } from '../services/researchService.js'
-import { createInitialState, researchReducer } from '../state/researchState.js'
+import { useState } from "react";
+import { research } from "../services/researchService";
 
 export function useResearch() {
-  const [state, dispatch] = useReducer(researchReducer, undefined, () => createInitialState(researchService.getItems()))
 
-  useEffect(() => {
-    let active = true
-    researchService.checkConnection().then((connection) => {
-      if (active) dispatch({ type: 'api/connection', connection })
-    })
-    return () => { active = false }
-  }, [])
+    const [topic, setTopic] = useState("");
+    const [status, setStatus] = useState("idle");
 
-  const createResearch = useCallback((topic) => {
-    return researchService.createResearch(topic).then((item) => {
-      dispatch({ type: 'items/add', item })
-      dispatch({ type: 'api/connection', connection: 'online' })
-      dispatch({ type: 'error/clear' })
-      return item
-    }).catch((error) => {
-      if (!error.status) dispatch({ type: 'api/connection', connection: 'offline' })
-      dispatch({ type: 'items/error', error: error.message })
-      throw error
-    })
-  }, [])
+    const [searchResults, setSearchResults] = useState("");
+    const [scrapedContent, setScrapedContent] = useState("");
+    const [report, setReport] = useState("");
+    const [feedback, setFeedback] = useState("");
 
-  const toggleSaved = useCallback((id) => {
-    const items = researchService.toggleSaved(id)
-    dispatch({ type: 'items/replace', items })
-  }, [])
+    const [error, setError] = useState(null);
 
-  const removeResearch = useCallback((id) => {
-    const items = researchService.remove(id)
-    dispatch({ type: 'items/replace', items })
-  }, [])
 
-  const clearError = useCallback(() => dispatch({ type: 'error/clear' }), [])
+    // Start research
+    const startResearch = async () => {
 
-  return {
-    items: state.items,
-    error: state.error,
-    connection: state.connection,
-    createResearch,
-    toggleSaved,
-    removeResearch,
-    clearError,
-  }
+        if (!topic.trim()) return;
+
+        setStatus("loading");
+        setError(null);
+
+        setSearchResults("");
+        setScrapedContent("");
+        setReport("");
+        setFeedback("");
+
+        try {
+
+            const data = await research({ topic });
+
+            setSearchResults(data.search_results);
+            setScrapedContent(data.scraped_content);
+            setReport(data.report);
+            setFeedback(data.feedback);
+
+            setStatus("success");
+
+        } catch (error) {
+
+            setError(
+                error.response?.data?.detail ||
+                error.message ||
+                "Something went wrong."
+            );
+
+            setStatus("error");
+        }
+    };
+
+
+    // Reset research
+    const resetResearch = () => {
+        setTopic("");
+        setStatus("idle");
+        setSearchResults("");
+        setScrapedContent("");
+        setReport("");
+        setFeedback("");
+        setError(null);
+    };
+
+
+    return {
+        topic,
+        setTopic,
+
+        status,
+
+        searchResults,
+        scrapedContent,
+        report,
+        feedback,
+
+        error,
+
+        startResearch,
+        resetResearch,
+    };
 }

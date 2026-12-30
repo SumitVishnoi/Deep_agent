@@ -6,7 +6,7 @@ Scout is a React dashboard backed by a FastAPI service that runs the Python rese
 
 - Python 3.10 or later
 - Node.js 20.19+ or 22.12+
-- Google Generative AI and Tavily API keys
+- Generative AI and Tavily API keys
 
 ## Configure the backend
 
@@ -18,7 +18,7 @@ py -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-Add your own provider keys to `.env`. `GEMINI_MODEL` can be set to a model available to your Google AI project. Never commit that file. CORS is restricted to the local Vite development and preview origins by default. 
+Add your own provider keys to `.env`. `GROQ_MODEL` can be set to a model available to your Groq AI project. Never commit that file. CORS is restricted to the local Vite development and preview origins by default. 
 Start the API from the repository root:
 
 ```powershell

@@ -1,147 +1,125 @@
-import { useMemo, useState } from 'react'
-import { useResearch } from '../hooks/useResearch.js'
-import { Icon } from '../ui/Icon.jsx'
-import { ReportDialog } from '../ui/ReportDialog.jsx'
-import { ResearchCard } from '../ui/ResearchCard.jsx'
-import { Sidebar } from '../ui/Sidebar.jsx'
-import './App.css'
+import { useResearch } from "../hooks/useResearch";
 
-const suggestions = [
-  { icon: 'sparkles', color: 'peach', title: 'The future of AI in education', tag: 'Technology' },
-  { icon: 'leaf', color: 'mint', title: 'How cities are adapting to climate change', tag: 'Environment' },
-  { icon: 'heart', color: 'lavender', title: 'The next generation of preventative health', tag: 'Healthcare' },
-]
+import ResearchForm from "../components/ResearchForm";
+import LoadingState from "../components/LoadingState";
+import ResearchReport from "../components/ResearchReport";
+import SearchResults from "../components/SearchResults";
+import CriticFeedback from "../components/CriticFeedback";
 
 function App() {
-  const { items, createResearch, toggleSaved, removeResearch, connection, error, clearError } = useResearch()
-  const [activeNav, setActiveNav] = useState('Overview')
-  const [query, setQuery] = useState('')
-  const [search, setSearch] = useState('')
-  const [selectedReport, setSelectedReport] = useState(null)
-  const [creating, setCreating] = useState(false)
+    const {
+        topic,
+        setTopic,
+        status,
+        searchResults,
+        scrapedContent,
+        report,
+        feedback,
+        error,
+        startResearch,
+        resetResearch,
+    } = useResearch();
 
-  const visibleItems = useMemo(() => {
-    let result = items
-    if (activeNav === 'Saved') result = result.filter((item) => item.saved)
-    if (search.trim()) {
-      const term = search.trim().toLowerCase()
-      result = result.filter((item) => item.title.toLowerCase().includes(term))
-    }
-    return result
-  }, [activeNav, items, search])
+    return (
+        <main className="relative min-h-screen overflow-hidden bg-[#f7f8fc] px-4 py-8 text-slate-900 sm:px-6 sm:py-12">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[34rem] bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-100/70 via-[#f7f8fc] to-transparent" />
 
-  async function startResearch(topic = query) {
-    const trimmedTopic = topic.trim()
-    if (!trimmedTopic || creating) return
-    setCreating(true)
-    try {
-      const newReport = await createResearch(trimmedTopic)
-      setQuery('')
-      setSearch('')
-      setActiveNav('Overview')
-      setSelectedReport(newReport)
-    } catch {
-      // The hook stores the request error for the visible alert.
-    } finally {
-      setCreating(false)
-    }
-  }
+            <div className="relative mx-auto max-w-5xl">
+                <header className="mb-12 flex flex-col gap-10 sm:mb-16 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-center gap-3">
+                        <div className="flex size-11 items-center justify-center rounded-2xl bg-indigo-600 text-lg font-bold tracking-tight text-white shadow-lg shadow-indigo-200">
+                            D
+                        </div>
+                        <div>
+                            <p className="text-lg font-bold tracking-tight text-slate-950">Deep Agent</p>
+                            <p className="text-xs font-medium text-slate-500">Research workspace</p>
+                        </div>
+                    </div>
+                    <div className="inline-flex w-fit items-center gap-2 rounded-full border border-white bg-white/80 px-3.5 py-2 text-xs font-semibold text-slate-600 shadow-sm shadow-slate-200/60 backdrop-blur">
+                        <span className="size-2 rounded-full bg-emerald-500 ring-4 ring-emerald-100" />
+                        AI-POWERED RESEARCH
+                    </div>
+                </header>
 
-  const completedCount = items.filter((item) => item.status === 'ready').length
-  const savedCount = items.filter((item) => item.saved).length
+                <section className="mb-9 max-w-3xl">
+                    <p className="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-indigo-600">Turn a question into clarity</p>
+                    <h1 className="text-4xl font-semibold leading-[1.08] tracking-[-0.045em] text-slate-950 sm:text-6xl">
+                        Go deeper on
+                        <span className="text-indigo-600"> what matters.</span>
+                    </h1>
+                    <p className="mt-5 max-w-2xl text-base leading-7 text-slate-600 sm:text-lg">
+                        Explore a topic, bring the useful details together, and get a thoughtful report with sources to follow up on.
+                    </p>
+                </section>
 
-  return (
-    <div className="app-shell">
-      <Sidebar activeNav={activeNav} onNavigate={setActiveNav} />
-      <main className="main-content">
-        <header className="topbar">
-          <div className="mobile-brand"><span className="brand-mark"><Icon name="sparkles" /></span> <b>Scout</b></div>
-          <div className="breadcrumb"><span>Workspace</span><Icon name="chevronRight" /><strong>{activeNav}</strong></div>
-          <div className="topbar-actions">
-            <span className={`demo-pill connection-${connection}`} title={connection === 'online' ? 'Research API and provider keys are ready' : connection === 'setup' ? 'Add provider keys to the backend .env file' : 'Start the backend API to generate live research'}><span />{connection === 'online' ? 'Research ready' : connection === 'setup' ? 'API needs keys' : connection === 'checking' ? 'Connecting…' : 'API offline'}</span>
-            <button className="avatar-button" aria-label="Profile">S</button>
-          </div>
-        </header>
+                <ResearchForm
+                    topic={topic}
+                    setTopic={setTopic}
+                    onSubmit={startResearch}
+                    loading={status === "loading"}
+                />
 
-        <div className="page-wrap">
-          {error && <div className="api-error" role="alert"><Icon name="info" /><span><b>Couldn’t create your report.</b> {error}</span><button className="icon-button" onClick={clearError} aria-label="Dismiss error"><Icon name="close" size={16} /></button></div>}
-          {activeNav !== 'Saved' && (
-            <section className="welcome-row">
-              <div>
-                <div className="eyebrow"><span className="eyebrow-line" /> YOUR RESEARCH SPACE</div>
-                <h1>Good morning <span className="wave">✳</span></h1>
-                <p className="welcome-copy">Curiosity looks good on you. What are we exploring today?</p>
-              </div>
-              <div className="date-chip"><Icon name="calendar" /> {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</div>
-            </section>
-          )}
+                {status === "idle" && (
+                    <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 px-1 text-sm text-slate-500">
+                        <span className="font-medium text-slate-600">Your research, organized</span>
+                        <span className="hidden size-1 rounded-full bg-slate-300 sm:block" />
+                        <span>Web findings</span>
+                        <span className="hidden size-1 rounded-full bg-slate-300 sm:block" />
+                        <span>Clear synthesis</span>
+                        <span className="hidden size-1 rounded-full bg-slate-300 sm:block" />
+                        <span>Critical review</span>
+                    </div>
+                )}
 
-          {activeNav !== 'Saved' && (
-            <section className="research-hero">
-              <div className="hero-copy">
-                <div className="hero-kicker"><span className="hero-kicker-icon"><Icon name="sparkles" /></span> YOUR AI RESEARCH PARTNER</div>
-                <h2>Big questions.<br /><span>Clear answers.</span></h2>
-                <p>Turn any topic into a thoughtful, structured research report. Start with a question and see where it takes you.</p>
-                <form className="research-form" onSubmit={(event) => { event.preventDefault(); startResearch() }}>
-                  <Icon name="search" />
-                  <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="What would you like to research?" aria-label="Research topic" maxLength={240} />
-                  <button type="submit" disabled={!query.trim() || creating}>{creating ? <><span className="button-spinner" /> Exploring</> : <>Explore <Icon name="arrowRight" /></>}</button>
-                </form>
-                <div className="hero-footnote"><Icon name="info" />{connection === 'online' ? 'Live research is ready · reports are saved in this browser' : connection === 'setup' ? 'Add Google and Tavily keys to the backend .env file' : 'Start the backend API to generate live, source-backed reports'}</div>
-              </div>
-              <div className="hero-visual" aria-hidden="true">
-                <div className="visual-orbit orbit-one" /><div className="visual-orbit orbit-two" />
-                <div className="visual-sun"><Icon name="sparkles" /></div>
-                <div className="float-card float-card-top"><span className="float-icon"><Icon name="search" /></span><span><b>Explore a topic</b><small>Find useful perspectives</small></span></div>
-                <div className="float-card float-card-bottom"><span className="float-icon orange"><Icon name="file" /></span><span><b>Get the big picture</b><small>Organized, at a glance</small></span><Icon name="checkCircle" /></div>
-                <span className="visual-dot dot-one" /><span className="visual-dot dot-two" /><span className="visual-dot dot-three" />
-              </div>
-            </section>
-          )}
+                {status === "loading" && <LoadingState />}
 
-          {activeNav !== 'Saved' && (
-            <section className="suggestion-row" aria-label="Suggested research topics">
-              <span className="suggestion-label">A little inspiration</span>
-              <div className="suggestion-items">
-                {suggestions.map((suggestion) => (
-                  <button className="suggestion-chip" key={suggestion.title} onClick={() => startResearch(suggestion.title)} disabled={creating}>
-                    <span className={`suggestion-icon ${suggestion.color}`}><Icon name={suggestion.icon} /></span>
-                    <span>{suggestion.title}</span><Icon name="arrowUpRight" />
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
+                {status === "error" && (
+                    <div role="alert" className="mt-6 rounded-2xl border border-rose-200 bg-rose-50 p-5 text-rose-900">
+                        <div className="flex items-start gap-3">
+                            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-sm font-bold text-rose-700">!</span>
+                            <div>
+                                <h2 className="font-semibold">Research couldn’t be completed</h2>
+                                <p className="mt-1 text-sm leading-6 text-rose-800">{error}</p>
+                            </div>
+                        </div>
+                    </div>
+                )}
 
-          <section className="stats-row" aria-label="Research overview">
-            <div className="stat-card"><span className="stat-icon stat-orange"><Icon name="file" /></span><span className="stat-label">Total explorations</span><strong>{items.length.toString().padStart(2, '0')}</strong><span className="stat-caption">Topics in your space</span></div>
-            <div className="stat-card"><span className="stat-icon stat-green"><Icon name="checkCircle" /></span><span className="stat-label">Ready to read</span><strong>{completedCount.toString().padStart(2, '0')}</strong><span className="stat-caption">Reports and previews</span></div>
-            <div className="stat-card"><span className="stat-icon stat-purple"><Icon name="bookmark" /></span><span className="stat-label">Saved for later</span><strong>{savedCount.toString().padStart(2, '0')}</strong><span className="stat-caption">In your reading list</span></div>
-            <div className="stat-note"><span className="note-sparkle"><Icon name="sparkles" /></span><div><b>{connection === 'online' ? 'Research is connected' : connection === 'setup' ? 'Finish provider setup' : 'Your reports are saved locally'}</b><p>{connection === 'online' ? 'New explorations use your configured search and AI providers.' : connection === 'setup' ? 'Add GOOGLE_API_KEY and TAVILY_API_KEY to the root .env file.' : 'Saved previews stay in this browser. Start the API for live, sourced research.'}</p></div></div>
-          </section>
+                {status === "success" && (
+                    <section className="mt-12" aria-label="Research results">
+                        <div className="mb-5 flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
+                            <div>
+                                <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-indigo-600">Your findings</p>
+                                <h2 className="text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">Research results</h2>
+                                <p className="mt-1 max-w-2xl text-sm text-slate-500">{topic}</p>
+                            </div>
+                            <button
+                                type="button"
+                                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                                onClick={resetResearch}
+                            >
+                                <span aria-hidden="true" className="text-base leading-none">+</span>
+                                New research
+                            </button>
+                        </div>
 
-          <section className="library-section">
-            <div className="section-heading">
-              <div><div className="eyebrow"><span className="eyebrow-line" /> YOUR LIBRARY</div><h2>{activeNav === 'Saved' ? 'Saved for later' : 'Recent explorations'} <span className="count-badge">{visibleItems.length}</span></h2></div>
-              <div className="library-tools">
-                <label className="library-search"><Icon name="search" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search topics..." aria-label="Search topics" /></label>
-                <button className="filter-button" onClick={() => setActiveNav(activeNav === 'Saved' ? 'Overview' : 'Saved')}><Icon name={activeNav === 'Saved' ? 'grid' : 'bookmark'} /> {activeNav === 'Saved' ? 'All topics' : 'Saved'}</button>
-              </div>
+                        <div className="space-y-5">
+                            <ResearchReport report={report} />
+                            <CriticFeedback feedback={feedback} />
+                            <SearchResults
+                                results={searchResults}
+                                scrapedContent={scrapedContent}
+                            />
+                        </div>
+                    </section>
+                )}
+
+                <footer className="mt-16 border-t border-slate-200/80 pt-5 text-center text-xs text-slate-400 sm:text-left">
+                    Deep Agent · A more considered way to research
+                </footer>
             </div>
-            {visibleItems.length ? (
-              <div className="research-grid">
-                {visibleItems.map((item) => <ResearchCard key={item.id} item={item} onOpen={() => setSelectedReport(item)} onSave={() => toggleSaved(item.id)} onDelete={() => removeResearch(item.id)} />)}
-              </div>
-            ) : (
-              <div className="empty-state"><span className="empty-icon"><Icon name={activeNav === 'Saved' ? 'bookmark' : 'search'} /></span><h3>{activeNav === 'Saved' ? 'Nothing saved just yet' : 'No explorations found'}</h3><p>{activeNav === 'Saved' ? 'Save a topic from your library and it will be waiting here.' : 'Try a different search, or start exploring a new topic.'}</p>{activeNav === 'Saved' && <button className="text-button" onClick={() => setActiveNav('Overview')}>Browse your library <Icon name="arrowRight" /></button>}</div>
-            )}
-          </section>
-          <footer className="page-footer"><span>Made for the endlessly curious <span className="footer-heart">♥</span></span><span>SCOUT · RESEARCH PREVIEW</span></footer>
-        </div>
-      </main>
-      {selectedReport && <ReportDialog item={selectedReport} onClose={() => setSelectedReport(null)} onSave={() => { toggleSaved(selectedReport.id); setSelectedReport({ ...selectedReport, saved: !selectedReport.saved }) }} />}
-    </div>
-  )
+        </main>
+    );
 }
 
-export default App
+export default App;
