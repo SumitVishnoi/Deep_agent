@@ -1,3 +1,15 @@
+import ReactMarkdown from "react-markdown";
+
+function MarkdownBlock({ content, fallback }) {
+    return (
+        <div className="max-h-96 overflow-auto rounded-xl bg-slate-50 p-4">
+            <div className="markdown-content">
+                <ReactMarkdown>{content || fallback}</ReactMarkdown>
+            </div>
+        </div>
+    );
+}
+
 export default function SearchResults({ results, scrapedContent }) {
     if (!results && !scrapedContent) return null;
 
@@ -13,15 +25,11 @@ export default function SearchResults({ results, scrapedContent }) {
             <div className="grid gap-6 lg:grid-cols-2">
                 <div>
                     <h4 className="mb-3 text-sm font-semibold text-slate-800">Web search results</h4>
-                    <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-slate-50 p-4 font-sans text-sm leading-6 text-slate-600">
-                {results || "No search results available."}
-                    </pre>
+                    <MarkdownBlock content={results} fallback="No search results available." />
                 </div>
                 <div>
                     <h4 className="mb-3 text-sm font-semibold text-slate-800">Collected content</h4>
-                    <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-slate-50 p-4 font-sans text-sm leading-6 text-slate-600">
-                {scrapedContent || "No scraped content available."}
-                    </pre>
+                    <MarkdownBlock content={scrapedContent} fallback="No scraped content available." />
                 </div>
             </div>
         </section>
